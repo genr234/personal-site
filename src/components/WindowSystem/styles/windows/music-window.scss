@@ -123,7 +123,11 @@
 .record-library {
   position: absolute;
   inset: 0;
+  // A drawer that slides up from under the player; opening a crate pulls it to full height
+  top: 45%;
   z-index: 30;
+  display: flex;
+  flex-direction: column;
   // Walnut wall: header blend, warm spotlight, vignette, procedural grain
   background:
     linear-gradient(180deg, #1c110b 0, rgba(28, 17, 11, 0.55) 70px, transparent 180px),
@@ -131,29 +135,115 @@
     radial-gradient(130% 110% at 50% 25%, transparent 35%, rgba(8, 4, 2, 0.8)),
     url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='480' height='480'%3E%3Cfilter id='g' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.1 0.00417' numOctaves='4' seed='7' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0.22 0 0 0 0.07 0.14 0 0 0 0.04 0.09 0 0 0 0.025 0 0 0 0 1'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E") 0 0 / 480px 480px,
     #2a1911;
-  opacity: 0;
-  transform: translateY(24px) scale(0.98);
+  box-shadow: 0 -14px 30px rgba(0, 0, 0, 0.5);
+  // Closed: pushed fully below the window, like a shut drawer
+  transform: translateY(calc(100% + 24px));
   pointer-events: none;
   visibility: hidden;
+  // Shutting: a quick push in that lands with a little thud
   transition:
-    opacity 0.3s ease,
-    transform 0.45s cubic-bezier(0.16, 1, 0.3, 1),
-    visibility 0s linear 0.3s;
+    transform 0.38s cubic-bezier(0.55, 0, 0.85, 0.4),
+    top 0.45s cubic-bezier(0.16, 1, 0.3, 1),
+    visibility 0s linear 0.38s;
+
+  &.visible {
+    transform: none;
+    pointer-events: auto;
+    visibility: visible;
+    // Pulling out: runs on its slides and settles with a slight overshoot
+    transition:
+      transform 0.55s cubic-bezier(0.22, 1.25, 0.36, 1),
+      top 0.45s cubic-bezier(0.16, 1, 0.3, 1),
+      visibility 0s;
+  }
+
+  &.dragging,
+  &.dragging.visible {
+    transition: none;
+    cursor: grabbing;
+
+    .drawer-lip { cursor: grabbing; }
+  }
+
+  &.full {
+    top: 0;
+
+    .drawer-lip {
+      height: 0;
+      border-width: 0;
+    }
+
+    .drawer-pull {
+      transform: translate(-50%, -50%) scale(0);
+      pointer-events: none;
+    }
+  }
+}
+
+// Front plank of the drawer, the edge you'd grab
+.drawer-lip {
+  position: relative;
+  flex: none;
+  height: 22px;
+  z-index: 2;
+  background:
+    repeating-linear-gradient(180deg, rgba(0, 0, 0, 0.08) 0 1px, transparent 1px 3px),
+    linear-gradient(180deg, #d39d6e 0, #b07750 2px, #8f5c3a 4px, #7c4c2f 55%, #5a361f 100%);
+  border-bottom: 1px solid rgba(0, 0, 0, 0.55);
+  box-shadow: 0 6px 12px -4px rgba(0, 0, 0, 0.7);
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  transition: height 0.45s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+// Finger slot routed into the plank, like a handle-less drawer: grab here (or anywhere
+// on the plank) and push down
+.drawer-pull {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 64px;
+  height: 9px;
+  padding: 0;
+  border: none;
+  border-radius: 5px;
+  cursor: inherit;
+  // Deep at the top where your fingers hook in, shallower toward the bottom edge
+  background: linear-gradient(180deg, #1e110a 0, #3b2214 55%, #5a361f 100%);
+  box-shadow:
+    inset 0 2px 3px rgba(0, 0, 0, 0.75),
+    // Light catching the routed bottom edge
+    0 1px 0 rgba(255, 214, 170, 0.35);
+  transform: translate(-50%, -50%);
+  transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+
+  &:focus-visible {
+    outline: 2px solid #ffb878;
+    outline-offset: 3px;
+  }
+}
+
+// The turntable rattles a touch when the drawer lands shut underneath it
+.player-body.jolt {
+  animation: drawerJolt 0.28s cubic-bezier(0.3, 0.7, 0.4, 1);
+}
+
+@keyframes drawerJolt {
+  0% { transform: translateY(0); }
+  18% { transform: translateY(2.5px); }
+  45% { transform: translateY(-1px); }
+  70% { transform: translateY(0.4px); }
+  100% { transform: none; }
+}
+
+.drawer-body {
+  flex: 1;
+  min-height: 0;
   overflow-x: hidden;
   overflow-y: auto;
   scrollbar-width: thin;
   scrollbar-color: rgba(255, 255, 255, 0.2) transparent;
-
-  &.visible {
-    opacity: 1;
-    transform: none;
-    pointer-events: auto;
-    visibility: visible;
-    transition:
-      opacity 0.3s ease,
-      transform 0.45s cubic-bezier(0.16, 1, 0.3, 1),
-      visibility 0s;
-  }
 }
 
 .library-view {
@@ -173,11 +263,6 @@
 @keyframes crateIn {
   from { opacity: 0; transform: translateX(24px); }
   to { opacity: 1; transform: none; }
-}
-
-.library-header {
-  padding-right: 3rem; // clear the close button
-  margin-bottom: 1.25rem;
 }
 
 .library-title {
@@ -1002,10 +1087,16 @@
   margin-bottom: 1rem;
 
   .control-btn {
+    display: grid;
+    place-items: center;
+    padding: 0;
+    line-height: 0;
     background: none;
     border: none;
     color: #fff;
     font-size: 1.5rem;
+
+    svg { display: block; }
     transition: transform 0.1s, color 0.2s;
 
     &:hover {
@@ -1018,8 +1109,6 @@
     }
 
     &.mode-btn {
-      display: grid;
-      place-items: center;
       opacity: 0.45;
       transition: transform 0.1s, color 0.2s, opacity 0.2s;
 
@@ -1036,10 +1125,10 @@
       height: 50px;
       background: #ff0055;
       border-radius: 50%;
-      display: flex;
-      align-items: center;
-      justify-content: center;
       font-size: 1.2rem;
+
+      // Nudge the play triangle so it looks centered in the circle
+      &:not(.playing) svg { transform: translateX(2px); }
 
       &:hover {
         color: #fff;

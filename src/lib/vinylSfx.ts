@@ -77,3 +77,73 @@ export function setSfxVolume(v: number) {
 	volume = v;
 	if (master && ctx) master.gain.setTargetAtTime(v, ctx.currentTime, 0.05);
 }
+
+// ── Drawer sounds: synthesized, so there's no clip to fetch ──
+
+let noise: AudioBuffer | null = null;
+function noiseBuffer(audio: AudioContext) {
+	if (noise) return noise;
+	noise = audio.createBuffer(1, audio.sampleRate, audio.sampleRate);
+	const data = noise.getChannelData(0);
+	for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+	return noise;
+}
+
+/** A wooden drawer landing shut: a low body knock plus a short dull click. */
+export function playThud(strength = 1) {
+	if (!ctx || !master) return;
+	const s = Math.max(0.15, Math.min(1, strength));
+	const t = ctx.currentTime;
+
+	const body = ctx.createOscillator();
+	body.type = "sine";
+	body.frequency.setValueAtTime(110, t);
+	body.frequency.exponentialRampToValueAtTime(55, t + 0.12);
+	const bodyGain = ctx.createGain();
+	bodyGain.gain.setValueAtTime(0.9 * s, t);
+	bodyGain.gain.exponentialRampToValueAtTime(0.001, t + 0.18);
+	body.connect(bodyGain).connect(master);
+	body.start(t);
+	body.stop(t + 0.2);
+
+	const knock = ctx.createBufferSource();
+	knock.buffer = noiseBuffer(ctx);
+	const lp = ctx.createBiquadFilter();
+	lp.type = "bandpass";
+	lp.frequency.value = 700;
+	lp.Q.value = 1.2;
+	const knockGain = ctx.createGain();
+	knockGain.gain.setValueAtTime(0.7 * s, t);
+	knockGain.gain.exponentialRampToValueAtTime(0.001, t + 0.06);
+	knock.connect(lp).connect(knockGain).connect(master);
+	knock.start(t, Math.random() * 0.5, 0.08);
+}
+
+/** Wood sliding on runners; drive its loudness with the drawer's speed. */
+export function startSlide() {
+	if (!ctx || !master) return null;
+	const audio = ctx;
+	const src = audio.createBufferSource();
+	src.buffer = noiseBuffer(audio);
+	src.loop = true;
+	const bp = audio.createBiquadFilter();
+	bp.type = "bandpass";
+	bp.frequency.value = 320;
+	bp.Q.value = 0.8;
+	const g = audio.createGain();
+	g.gain.value = 0;
+	src.connect(bp).connect(g).connect(master);
+	src.start();
+	return {
+		/** speed in px/ms */
+		set(speed: number) {
+			const v = Math.min(1, Math.abs(speed) / 1.5);
+			g.gain.setTargetAtTime(v * 0.35, audio.currentTime, 0.03);
+			bp.frequency.setTargetAtTime(260 + v * 240, audio.currentTime, 0.05);
+		},
+		stop() {
+			g.gain.setTargetAtTime(0, audio.currentTime, 0.04);
+			src.stop(audio.currentTime + 0.2);
+		},
+	};
+}

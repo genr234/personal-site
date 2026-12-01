@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "preact/hooks";
 import playlistData from "../../data/playlist.json";
 import { useWindowHeader } from "../../lib/useWindowHeader";
-import { setSfxVolume, unlockSfx } from "../../lib/vinylSfx";
+import { playThud, setSfxVolume, startSlide, unlockSfx } from "../../lib/vinylSfx";
 import { focusedWindowId } from "../../lib/windowManager";
 import {
 	getYoutubeIdFromUrl,
@@ -22,7 +22,6 @@ import {
 	Volume1,
 	Volume2,
 	VolumeOff,
-	X,
 } from "lucide-preact";
 import { Marquee } from "./music/Marquee";
 import { NyanSeekBar } from "./music/NyanSeekBar";
@@ -147,9 +146,9 @@ export function MusicWindow() {
 
 	useWindowHeader("music", {
 		hidden: Boolean(isPlaying && currentVideoId),
-		// Blend the title bar into the walnut record shelf while it's open
-		background: showLibrary ? SHELF_HEADER : undefined,
-		textColor: showLibrary ? "#f1e2d3" : undefined,
+		// Blend the title bar into the walnut crate once it fills the window
+		background: inCrate ? SHELF_HEADER : undefined,
+		textColor: inCrate ? "#f1e2d3" : undefined,
 	});
 
 	// ── YouTube volume fades: music eases in on play and out on pause ──
@@ -330,6 +329,141 @@ export function MusicWindow() {
 		if (!showLibrary) setOpenCrateIdx(null);
 		setShowLibrary(!showLibrary);
 	};
+
+	// ── Drawer: grab the front plank and push it shut. It keeps the speed you throw it
+	// with, slides on its runners with some friction and lands with a thud; a push that
+	// doesn't commit springs back out. ──
+
+	const drawerRef = useRef<HTMLDivElement>(null);
+	const playerBodyRef = useRef<HTMLDivElement>(null);
+	const drawerAnim = useRef(0);
+	const slideSfx = useRef<ReturnType<typeof startSlide>>(null);
+	const drawerDrag = useRef<{
+		startY: number;
+		dy: number;
+		lastY: number;
+		lastT: number;
+		v: number;
+		moved: boolean;
+	} | null>(null);
+
+	const drawerTravel = (el: HTMLElement) => el.offsetHeight + 24;
+
+	const landDrawer = (impact: number) => {
+		playThud(impact);
+		const body = playerBodyRef.current;
+		if (body) {
+			body.classList.remove("jolt");
+			void body.offsetWidth;
+			body.classList.add("jolt");
+		}
+	};
+
+	const stopSlide = () => {
+		slideSfx.current?.stop();
+		slideSfx.current = null;
+	};
+
+	const runDrawer = (from: number, v0: number, shut: boolean) => {
+		const el = drawerRef.current;
+		if (!el) return;
+		cancelAnimationFrame(drawerAnim.current);
+		const end = drawerTravel(el);
+		let x = from;
+		let v = v0;
+		let last = performance.now();
+		el.classList.add("dragging");
+		if (shut && !slideSfx.current) slideSfx.current = startSlide();
+		const step = (now: number) => {
+			const dt = Math.min(32, now - last);
+			last = now;
+			if (shut) {
+				// Runners take the weight: a little pull inward, a little friction
+				v = Math.max(0.35, (v + 0.004 * dt) * (1 - 0.0015 * dt));
+				x += v * dt;
+				slideSfx.current?.set(v);
+				if (x >= end) {
+					stopSlide();
+					el.style.transform = `translateY(${end}px)`;
+					landDrawer(v / 1.6);
+					setShowLibrary(false);
+					// Let the closed class take over without re-animating
+					requestAnimationFrame(() => {
+						el.style.transform = "";
+						el.classList.remove("dragging");
+					});
+					return;
+				}
+			} else {
+				// Spring back out to fully open
+				v += (-0.0006 * x - 0.045 * v) * dt;
+				x += v * dt;
+				if (Math.abs(x) < 0.3 && Math.abs(v) < 0.01) {
+					el.style.transform = "";
+					el.classList.remove("dragging");
+					return;
+				}
+			}
+			el.style.transform = `translateY(${x}px)`;
+			drawerAnim.current = requestAnimationFrame(step);
+		};
+		drawerAnim.current = requestAnimationFrame(step);
+	};
+
+	const handleDrawerDown = (e: PointerEvent) => {
+		if (!showLibrary || inCrate || e.button !== 0) return;
+		unlockSfx();
+		cancelAnimationFrame(drawerAnim.current);
+		const el = drawerRef.current;
+		// Catch it mid-flight from wherever it is
+		const current = el ? new DOMMatrix(getComputedStyle(el).transform).m42 : 0;
+		(e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+		drawerDrag.current = {
+			startY: e.clientY - Math.max(0, current),
+			dy: current,
+			lastY: e.clientY,
+			lastT: performance.now(),
+			v: 0,
+			moved: false,
+		};
+		el?.classList.add("dragging");
+		slideSfx.current ??= startSlide();
+	};
+
+	const handleDrawerMove = (e: PointerEvent) => {
+		const d = drawerDrag.current;
+		const el = drawerRef.current;
+		if (!d || !el) return;
+		const raw = e.clientY - d.startY;
+		if (Math.abs(e.clientY - d.lastY) > 0 && Math.abs(raw) > 4) d.moved = true;
+		// Follows the hand going in; pulling it further out only budges it against the stop
+		d.dy = raw >= 0 ? Math.min(raw, drawerTravel(el)) : -Math.min(10, Math.sqrt(-raw) * 1.5);
+		const now = performance.now();
+		const inst = (e.clientY - d.lastY) / Math.max(1, now - d.lastT);
+		d.v = d.v * 0.6 + inst * 0.4;
+		d.lastY = e.clientY;
+		d.lastT = now;
+		slideSfx.current?.set(d.v);
+		el.style.transform = `translateY(${d.dy}px)`;
+	};
+
+	const handleDrawerUp = () => {
+		const d = drawerDrag.current;
+		const el = drawerRef.current;
+		drawerDrag.current = null;
+		if (!d || !el) return;
+		// Holding still before letting go means no throw
+		const v = performance.now() - d.lastT > 80 ? 0 : d.v;
+		// A tap is a shove; otherwise a flick inward or a push past a third commits
+		const shut = !d.moved || v > 0.4 || d.dy > el.offsetHeight / 3;
+		if (!shut) stopSlide();
+		runDrawer(d.dy, shut ? Math.max(v, d.moved ? 0.4 : 1.1) : v, shut);
+	};
+
+	useEffect(() => () => {
+		cancelAnimationFrame(drawerAnim.current);
+		stopSlide();
+	}, []);
 
 	const handleDragStart = (
 		e: DragEvent,
@@ -684,10 +818,6 @@ export function MusicWindow() {
 
 	const renderShelf = () => (
 		<div className="library-view shelf-view" key="shelf">
-			<header className="library-header">
-				<h3 className="library-title">record shelf</h3>
-			</header>
-
 			<div className="collection-grid">
 				{playlists.map((playlist, pIdx) => {
 					const covers = playlist.tracks.slice(0, 3).map(trackCover);
@@ -847,21 +977,43 @@ export function MusicWindow() {
 		>
 			<button
 				type="button"
-				// Playlist views close via "shelf", so the toggle only shows on the shelf and player
-				className={`playlist-toggle ${inCrate ? "hidden" : ""}`}
-				tabIndex={inCrate ? -1 : undefined}
-				aria-hidden={inCrate}
+				// Only opens the drawer; once it's out, the drawer's own knob closes it
+				className={`playlist-toggle ${showLibrary ? "hidden" : ""}`}
+				tabIndex={showLibrary ? -1 : undefined}
+				aria-hidden={showLibrary}
 				onClick={toggleLibrary}
-				aria-label={showLibrary ? "Close record shelf" : "Open record shelf"}
+				aria-label="Open record shelf"
 			>
-				{showLibrary ? <X /> : <ListMusic />}
+				<ListMusic />
 			</button>
 
 			<div
-				className={`record-library ${showLibrary ? "visible" : ""}`}
+				ref={drawerRef}
+				className={`record-library ${showLibrary ? "visible" : ""} ${inCrate ? "full" : ""}`}
 				aria-hidden={!showLibrary}
 			>
-				{openCrateIdx === null ? renderShelf() : renderCrate(openCrateIdx)}
+				<div
+					className="drawer-lip"
+					onPointerDown={handleDrawerDown}
+					onPointerMove={handleDrawerMove}
+					onPointerUp={handleDrawerUp}
+					onPointerCancel={handleDrawerUp}
+				>
+					<button
+						type="button"
+						className="drawer-pull"
+						// Playlist views close via "shelf", so the pull only works on the shelf
+						tabIndex={inCrate || !showLibrary ? -1 : undefined}
+						// Pointer taps are handled by the lip; this covers keyboard users
+						onClick={(e) => {
+							if (e.detail === 0) runDrawer(0, 1.1, true);
+						}}
+						aria-label="Push the record shelf closed"
+					/>
+				</div>
+				<div className="drawer-body">
+					{openCrateIdx === null ? renderShelf() : renderCrate(openCrateIdx)}
+				</div>
 			</div>
 
 			<div
@@ -890,6 +1042,7 @@ export function MusicWindow() {
 			)}
 
 			<div
+				ref={playerBodyRef}
 				className={`player-body ${dragOver ? "drag-over" : ""}`}
 				onDragOver={handleDragOver}
 				onDragLeave={() => setDragOver(false)}
