@@ -1,88 +1,432 @@
+// Retro "system chrome", modelled closely on Poolsuite's dock: flat paper, 1px ink,
+// pixel icons. Two layouts like theirs: a scrolling strip with arrow buttons below 768px,
+// and bevelled tiles docked flush to the bottom edge above it.
+// The dock, the Toys window and the Bad Apple bar share these tokens so they read as one layer.
+// Colours come from the active shader palette (src/styles/chrome-theme.css).
+$paper: var(--chrome-paper);
+$paper-lighter: var(--chrome-paper-lighter);
+$ink: #000;
+$button: var(--chrome-button);
+$button-shadow: var(--chrome-button-shadow);
+$mint: var(--chrome-accent);
+$mint-shadow: var(--chrome-accent-shadow);
+$theme-transition: background-color 600ms ease;
+$bevel-dark: rgba(0, 0, 0, 0.2);
+$pixel-font: "Pixel Operator", ui-monospace, monospace; // CC0, see public/fonts
+$md: 768px;
+
+// ---------------------------------------------------------------- small screens (base)
+
 .dock {
   position: fixed;
-  left: 50%;
-  bottom: 16px;
-  transform: translateX(-50%);
-  background: rgba(255, 255, 255, 0.85);
-  border-radius: 20px;
-  border: 1px solid rgba(255, 255, 255, 0.4);
-  backdrop-filter: blur(20px) saturate(180%);
-  padding: 8px 12px;
-  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.15);
+  left: 4px;
+  right: 4px;
+  bottom: 4px;
   z-index: 2000;
+  min-width: 372px;
+  padding: 3px;
+  background: $paper;
+  border: 1px solid $ink;
+  border-radius: 3px;
+  overflow: hidden;
+  color: $ink;
+  transition: $theme-transition;
 }
 
 .dockInner {
   display: flex;
   align-items: center;
-  gap: 12px;
+  justify-content: center;
+  gap: 8px;
+  height: 100%;
+  border: 1px solid $ink;
+}
+
+.dockArrow {
+  position: relative;
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 66px;
+  margin: 0 3px;
+  padding: 0;
+  border: 1px solid $ink;
+  border-radius: 4px;
+  background: $button;
+  color: $ink;
+  cursor: pointer;
+  box-shadow:
+    0 1px 0 0 $ink,
+    inset 0 1px 0 0 #fff;
+
+  &:active:not(:disabled) {
+    top: 1px;
+    border-bottom-width: 0;
+    background-image: linear-gradient(rgba(0, 0, 0, 0.05), rgba(0, 0, 0, 0.05));
+  }
+
+  &:disabled {
+    opacity: 0.6;
+    cursor: default;
+  }
+
+  &:focus {
+    outline: none;
+  }
+
+  &:focus-visible {
+    background: var(--chrome-button-focus);
+  }
+}
+
+.dockList {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: safe center;
+  min-width: 0;
+  margin: 0 0 0 -10px;
+  padding: 0;
+  list-style: none;
+  overflow-x: auto;
+  scrollbar-width: none;
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+.dockSlot {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 72px;
+  height: 72px;
+  margin-right: -10px;
+}
+
+.stack {
+  display: flex;
+  width: 100%;
+  height: 100%;
 }
 
 .dockItem {
   position: relative;
-  width: 56px;
-  height: 56px;
-  border-radius: 12px;
-  border: none;
-  background: linear-gradient(135deg, rgba(255, 255, 255, 0.9), rgba(255, 255, 255, 0.6));
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 28px;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: $ink;
   cursor: pointer;
-  transition: transform 200ms cubic-bezier(0.34, 1.56, 0.64, 1);
-  transform: scale(var(--dock-item-scale, 1));
+
+  &:focus {
+    outline: none;
+  }
+
+  &:focus-visible .label {
+    background: $ink;
+    border-radius: 2px;
+    color: $paper;
+  }
 }
 
-.dockItem:hover {
-  transform: translateY(-8px) scale(1.15);
+.tileInner {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  pointer-events: none;
 }
 
 .icon {
-  pointer-events: none;
+  display: block;
+  width: 32px;
+  height: 32px;
+  margin-top: 4px;
+  image-rendering: pixelated;
 }
 
 .label {
-  position: absolute;
-  bottom: 68px;
-  background: rgba(0, 0, 0, 0.75);
-  color: white;
-  padding: 4px 8px;
-  border-radius: 6px;
-  font-size: 12px;
-  font-family: 'Inter', sans-serif;
-  font-weight: 500;
-  opacity: 0;
-  transform: translateY(4px);
-  transition: opacity 150ms ease, transform 150ms ease;
-  pointer-events: none;
-}
-
-.dockItem:hover .label {
-  opacity: 1;
-  transform: translateY(0);
+  position: relative;
+  padding: 2px 3px;
+  font-family: $pixel-font;
+  font-size: 16px;
+  line-height: 15px;
+  white-space: nowrap;
 }
 
 .activeIndicator {
   position: absolute;
-  bottom: -6px;
+  top: 5px;
+  left: 50%;
+  width: 4px;
+  height: 4px;
+  margin-left: -2px;
+  background: $ink;
+}
+
+// ---------------------------------------------------------------- wide screens
+
+@media (min-width: $md) {
+  .dock {
+    left: 50%;
+    right: auto;
+    bottom: 0;
+    transform: translateX(-50%);
+    min-width: 0;
+    padding: 0;
+    border-bottom: 0;
+    border-radius: 4px 4px 0 0;
+  }
+
+  .dockInner {
+    border: 0;
+  }
+
+  .dockArrow {
+    display: none;
+  }
+
+  .dockList {
+    margin-left: 0;
+    overflow: visible;
+  }
+
+  .dockSlot {
+    width: 80px;
+    height: 80px;
+    margin: 0 0 -10px;
+  }
+
+  .dockItem {
+    border-right: 1px solid $ink;
+    // white highlight top-left, hairline inner edge, darker 11px lip (mostly tucked
+    // below the screen edge, as on Poolsuite)
+    box-shadow:
+      inset 1px 1px 0 0 #fff,
+      inset 0 0 0 1px $bevel-dark,
+      inset 0 -11px 0 0 $bevel-dark;
+
+    &:active,
+    &.dockItemPressed {
+      box-shadow: inset 0 1px 0 0 $bevel-dark;
+
+      .tileInner {
+        top: 1px;
+      }
+    }
+  }
+
+  .dockSlot:last-child .dockItem {
+    border-right: 0;
+  }
+
+  .icon {
+    margin-top: -4px;
+  }
+}
+
+// ---------------------------------------------------------------- Toys window
+// A small untitled folder: close box, a grid of file icons, and a status bar.
+
+.toysWindow {
+  position: fixed;
+  z-index: 2100;
+  display: flex;
+  flex-direction: column;
+  padding: 6px;
+  background: $paper;
+  border: 1px solid $ink;
+  border-radius: 6px;
+  box-shadow: 0 50px 80px -50px rgba(0, 0, 0, 0.3);
+  color: $ink;
+  transition: $theme-transition;
+  will-change: transform, opacity;
+
+  &[data-state="open"] {
+    animation: toysIn 220ms cubic-bezier(0.2, 0.9, 0.25, 1) both;
+  }
+
+  &[data-state="closing"] {
+    pointer-events: none;
+    animation: toysOut 150ms cubic-bezier(0.4, 0, 1, 1) both;
+  }
+}
+
+// grows out of the Toys tile (transform-origin is set inline to the tile's centre)
+@keyframes toysIn {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.9);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes toysOut {
+  from {
+    opacity: 1;
+    transform: none;
+  }
+  to {
+    opacity: 0;
+    transform: translateY(6px) scale(0.94);
+  }
+}
+
+.toysHeader {
+  display: flex;
+  align-items: center;
+  margin: -6px -6px 0;
+  padding: 6px;
+}
+
+.toysClose {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  margin-left: -1px;
+  padding: 0;
+  border: 0;
+  border-radius: 2px;
+  background: transparent;
+  color: $ink;
+  cursor: pointer;
+
+  &:hover,
+  &:focus-visible {
+    background: $ink;
+    color: $paper;
+    outline: none;
+  }
+}
+
+.toysGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(76px, 1fr));
+  gap: 10px 4px;
+  min-height: 96px;
+  margin: 0;
+  padding: 12px 8px;
+  list-style: none;
+  border: 1px solid $ink;
+  border-radius: 3px 3px 0 0;
+  background: $paper-lighter;
+}
+
+.toysFile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: $ink;
+  cursor: pointer;
+
+  &:focus {
+    outline: none;
+  }
+
+  // Finder-style selection: darken the icon, invert the filename
+  &:hover .toysFileIcon img,
+  &:focus-visible .toysFileIcon img {
+    filter: brightness(0.75);
+  }
+
+  &:hover .toysFileName,
+  &:focus-visible .toysFileName {
+    background: $ink;
+    color: $paper-lighter;
+  }
+
+  &:active .toysFileIcon {
+    transform: translateY(1px);
+  }
+}
+
+.toysFileIcon {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+
+  img {
+    display: block;
+    image-rendering: pixelated;
+  }
+}
+
+.toysFileActive {
+  position: absolute;
+  top: 0;
+  right: 0;
   width: 6px;
   height: 6px;
-  border-radius: 50%;
-  background: currentColor;
-  animation: pulseIndicator 2s infinite;
+  border: 1px solid $ink;
+  background: var(--chrome-accent);
 }
 
-@keyframes pulseIndicator {
-  0%, 100% { opacity: 1; }
-  50% { opacity: 0.5; }
+.toysFileName {
+  max-width: 100%;
+  padding: 1px 3px;
+  border-radius: 2px;
+  font-family: $pixel-font;
+  font-size: 16px;
+  line-height: 14px;
+  overflow-wrap: anywhere;
+  text-align: center;
 }
 
-
-.dock {
-  max-width: 420px;
+.toysStatus {
+  padding: 3px 6px;
+  border: 1px solid $ink;
+  border-top: 0;
+  border-radius: 0 0 3px 3px;
+  background: $paper;
+  font-family: $pixel-font;
+  font-size: 16px;
+  line-height: 14px;
+  color: var(--chrome-muted);
 }
 
-.dockInner {
-  justify-content: space-between;
+@keyframes toysFadeIn {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes toysFadeOut {
+  to {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .toysWindow[data-state="open"] {
+    animation-name: toysFadeIn;
+  }
+
+  .toysWindow[data-state="closing"] {
+    animation-name: toysFadeOut;
+  }
 }

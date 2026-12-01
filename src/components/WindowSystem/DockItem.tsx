@@ -1,45 +1,27 @@
 import styles from "./styles/dock.module.scss";
 import type { DockItemConfig } from "../../lib/types";
-import { iconMap, type IconName } from "../../lib/icons";
+import type { IconName } from "../../lib/icons";
+import { PixelIcon } from "./PixelIcon";
 
 interface DockItemProps extends DockItemConfig {
-	scale: number;
-	onMouseEnter?: () => void;
-	onMouseLeave?: () => void;
 	icon: IconName;
 }
 
-export function DockItem({
-	icon,
-	label,
-	color,
-	onClick,
-	isActive,
-	scale,
-	onMouseEnter,
-	onMouseLeave,
-}: DockItemProps) {
-	const DockIcon = iconMap[icon];
-
+export function DockItem({ icon, label, onClick, isActive }: DockItemProps) {
 	return (
 		<button
 			type="button"
-			class={[styles.dockItem, isActive && styles.active]
-				.filter(Boolean)
-				.join(" ")}
+			class={[styles.dockItem, isActive && styles.active].filter(Boolean).join(" ")}
 			onClick={onClick}
-			onMouseEnter={onMouseEnter}
-			onMouseLeave={onMouseLeave}
+			title={`Open ${label}`}
 			aria-label={`Open ${label} window`}
 			aria-pressed={isActive}
-			style={{
-				"--dock-item-scale": String(scale),
-				"--dock-item-color": color,
-			}}
 		>
-			<span class={styles.icon}><DockIcon size={24} /></span>
-			<span class={styles.label}>{label}</span>
-			{isActive && <span class={styles.activeIndicator}></span>}
+			<span class={styles.tileInner}>
+				<PixelIcon name={icon} class={styles.icon} />
+				<span class={styles.label}>{label}</span>
+			</span>
+			{isActive && <span class={styles.activeIndicator} />}
 		</button>
 	);
 }
