@@ -1,0 +1,78 @@
+/*
+ * Colours for the retro system chrome (dock, Toys window, Bad Apple bar), one set per shader
+ * palette, in the spirit of Poolsuite's themes: a pale "paper", a tinted button colour with its
+ * bevel shadow, and a contrasting accent for primary buttons. Ink stays black everywhere.
+ * <html data-chrome> is set by an inline script in Layout.astro and kept in sync by background.ts.
+ */
+:root {
+	--chrome-paper: #eaf2f1;
+	--chrome-paper-lighter: #f6faf9;
+	--chrome-button: #c4e0e4;
+	--chrome-button-shadow: #5b7a80;
+	--chrome-button-focus: #a9cdd3;
+	--chrome-accent: #f7dcc0;
+	--chrome-accent-shadow: #8a6a4c;
+	--chrome-accent-focus: #eccaa7;
+	--chrome-muted: #55605f;
+}
+
+:root[data-chrome="sunset"] {
+	--chrome-paper: #f9f0e9;
+	--chrome-paper-lighter: #fdf8f4;
+	--chrome-button: #f6d6d5;
+	--chrome-button-shadow: #7b6b6b;
+	--chrome-button-focus: #ddc1c0;
+	--chrome-accent: #afe5dd;
+	--chrome-accent-shadow: #58736f;
+	--chrome-accent-focus: #9ecec7;
+	--chrome-muted: #5c5550;
+}
+
+:root[data-chrome="forest"] {
+	--chrome-paper: #f0f0e1;
+	--chrome-paper-lighter: #f8f8ef;
+	--chrome-button: #d5e3bf;
+	--chrome-button-shadow: #65724e;
+	--chrome-button-focus: #c0d1a6;
+	--chrome-accent: #f3d58f;
+	--chrome-accent-shadow: #8a6d2a;
+	--chrome-accent-focus: #e6c574;
+	--chrome-muted: #575a48;
+}
+
+:root[data-chrome="aurora"] {
+	--chrome-paper: #eeeff7;
+	--chrome-paper-lighter: #f7f7fc;
+	--chrome-button: #d4d2f2;
+	--chrome-button-shadow: #67648a;
+	--chrome-button-focus: #bfbce6;
+	--chrome-accent: #bdebd8;
+	--chrome-accent-shadow: #4f7a69;
+	--chrome-accent-focus: #a3dcc4;
+	--chrome-muted: #56566a;
+}
+
+:root[data-chrome="neon"] {
+	--chrome-paper: #f7edf7;
+	--chrome-paper-lighter: #fcf7fc;
+	--chrome-button: #f0c8ef;
+	--chrome-button-shadow: #7f5a7e;
+	--chrome-button-focus: #e2aee1;
+	--chrome-accent: #dcf59a;
+	--chrome-accent-shadow: #6a7a33;
+	--chrome-accent-focus: #cbe77c;
+	--chrome-muted: #64505f;
+}
+
+/* Solid colour background: derive everything from that colour. */
+:root[data-chrome="solid"] {
+	--chrome-paper: color-mix(in srgb, var(--chrome-tint) 10%, #fbf8f5);
+	--chrome-paper-lighter: color-mix(in srgb, var(--chrome-tint) 4%, #fdfcfa);
+	--chrome-button: color-mix(in srgb, var(--chrome-tint) 30%, #fbf8f5);
+	--chrome-button-shadow: color-mix(in srgb, var(--chrome-tint) 45%, #3a3a3a);
+	--chrome-button-focus: color-mix(in srgb, var(--chrome-tint) 42%, #fbf8f5);
+	--chrome-accent: #afe5dd;
+	--chrome-accent-shadow: #58736f;
+	--chrome-accent-focus: #9ecec7;
+	--chrome-muted: #555;
+}

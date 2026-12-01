@@ -17,6 +17,9 @@ const MOBILE_MAX_PIXEL_RATIO = 1.25;
 const PALETTE_NAMES = ["Ocean", "Sunset", "Forest", "Aurora", "Neon"] as const;
 
 const PALETTE_COUNT = PALETTE_NAMES.length;
+// Declared up here because applyBackgroundPreference() reads targetPalette at module load.
+let currentPalette = 0;
+let targetPalette = 0;
 const BACKGROUND_PREFERENCE_KEY = "genr235.shader-background";
 
 type BackgroundPreference = {
@@ -75,8 +78,25 @@ let backgroundPreference = typeof window !== "undefined"
 	? readBackgroundPreference()
 	: DEFAULT_BACKGROUND_PREFERENCE;
 
+/**
+ * Publishes the active theme on <html data-chrome="…"> so UI chrome (the dock, the Toys folder,
+ * the Bad Apple bar) can pick matching colours. A solid background exposes its colour
+ * as --chrome-tint. The inline script in Layout.astro sets the same thing before paint.
+ */
+function publishChromeTheme(): void {
+	if (typeof document === "undefined") return;
+	const root = document.documentElement;
+	if (backgroundPreference.shaderEnabled) {
+		root.dataset.chrome = PALETTE_NAMES[targetPalette].toLowerCase();
+	} else {
+		root.dataset.chrome = "solid";
+		root.style.setProperty("--chrome-tint", backgroundPreference.color);
+	}
+}
+
 function applyBackgroundPreference(): void {
 	if (!canvas || typeof document === "undefined") return;
+	publishChromeTheme();
 	canvas.style.display = backgroundPreference.shaderEnabled ? "block" : "none";
 	document.body.style.backgroundColor = backgroundPreference.shaderEnabled
 		? ""
@@ -399,8 +419,6 @@ let scrollProgress = 0;
 
 // Transition state
 const TRANSITION_DURATION = 1.5; // seconds
-let currentPalette = 0;
-let targetPalette = 0;
 let transitionStartTime = -1;
 let isTransitioning = false;
 
@@ -482,6 +500,7 @@ export function setPalette(index: number): void {
 		targetPalette = clampedIndex;
 		transitionStartTime = uniformsA.iTime.value;
 		isTransitioning = true;
+		publishChromeTheme();
 		return;
 	}
 
@@ -501,6 +520,7 @@ export function setPalette(index: number): void {
 	targetPalette = clampedIndex;
 	transitionStartTime = timeSeconds;
 	isTransitioning = true;
+	publishChromeTheme();
 }
 
 export function setPaletteImmediate(index: number): void {
@@ -510,6 +530,7 @@ export function setPaletteImmediate(index: number): void {
 	isTransitioning = false;
 	uniformsA.iPalette.value = clampedIndex * 10 + clampedIndex;
 	uniformsA.iMorphProgress.value = 0;
+	publishChromeTheme();
 }
 
 export function randomPalette(immediate?: boolean): void {
