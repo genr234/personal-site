@@ -251,6 +251,19 @@ const navItems = [
     .header-center,
     .header-nav {
         mix-blend-mode: normal;
+        /* same pixel font as the dock */
+        font-family: "Pixel Operator", ui-monospace, monospace;
+        -webkit-font-smoothing: none;
+        -moz-osx-font-smoothing: auto;
+    }
+
+    .header-nav :global([class*="navItem"]) {
+        font-size: 20px; /* 16px reads too thin beside the Jack logo */
+        letter-spacing: 0;
+    }
+
+    .header-nav :global([class*="navItem"]:not([class*="active"]):not(:hover)) {
+        opacity: 0.75;
     }
 
     .header-nav {

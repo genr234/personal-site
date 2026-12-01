@@ -1,5 +1,6 @@
 ---
 import Header from "../components/Header.astro";
+import "../styles/chrome-theme.css";
 ---
 <!doctype html>
 <html lang="en">
@@ -16,6 +17,24 @@ import Header from "../components/Header.astro";
         <script data-collect-dnt="true" async src="https://scripts.simpleanalyticscdn.com/latest.js" type="text/partytown"></script>
           <link rel="sitemap" href="/sitemap-index.xml" />
         <meta name="generator" content={Astro.generator} />
+        <script is:inline>
+            // Set the chrome theme before first paint (the shader module loads later and keeps it in sync).
+            (() => {
+                const names = ["ocean", "sunset", "forest", "aurora", "neon"];
+                const root = document.documentElement;
+                try {
+                    const pref = JSON.parse(localStorage.getItem("genr235.shader-background") || "{}");
+                    if (pref.shaderEnabled === false) {
+                        root.dataset.chrome = "solid";
+                        root.style.setProperty("--chrome-tint", pref.color || "#ff4fd8");
+                        return;
+                    }
+                    root.dataset.chrome = names[Number.parseInt(localStorage.getItem("palette") || "0", 10)] || "ocean";
+                } catch {
+                    root.dataset.chrome = "ocean";
+                }
+            })();
+        </script>
         <script>
             import { startShaderBackground } from "../lib/backgroundControls.ts";
 
@@ -84,6 +103,25 @@ import Header from "../components/Header.astro";
     @font-face {
         font-family: Jack;
         src: url(/fonts/jack.ttf);
+        font-display: swap;
+    }
+    /* Pixel Operator by Jayvee Enaguas, CC0 1.0 (public/fonts/pixel-operator-LICENSE.txt) */
+    @font-face {
+        font-family: "Pixel Operator";
+        src: url(/fonts/pixel-operator.ttf);
+        font-display: swap;
+    }
+    @font-face {
+        font-family: "Pixel Operator 8";
+        src: url(/fonts/pixel-operator-8.ttf);
+        font-display: swap;
+    }
+    /* Allo 1.1.1 by Josh Puckett, SIL OFL 1.1 (public/fonts/allo-LICENSE.txt) */
+    @font-face {
+        font-family: Allo;
+        src: url(/fonts/allo-variable.woff2) format("woff2");
+        font-weight: 100 900;
+        font-style: normal;
         font-display: swap;
     }
     :root {
