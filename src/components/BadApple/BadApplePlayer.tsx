@@ -90,7 +90,16 @@ export function BadApplePlayer() {
 	const assignmentsRef = useRef(new Map<number, number>());
 	const freeNodesRef = useRef<number[]>([]);
 	const lastFrameRef = useRef(-1);
+	const controlsRef = useRef<HTMLDivElement>(null);
+	const idleTimerRef = useRef<number | null>(null);
 	const [visible, setVisible] = useState(false);
+	const [controlsIdle, setControlsIdle] = useState(false);
+
+	const wakeControls = () => {
+		setControlsIdle(false);
+		if (idleTimerRef.current !== null) clearTimeout(idleTimerRef.current);
+		idleTimerRef.current = window.setTimeout(() => setControlsIdle(true), 2500);
+	};
 
 	const clearNodes = () => {
 		for (const node of nodeRefs.current) {
@@ -116,6 +125,10 @@ export function BadApplePlayer() {
 			audio.currentTime = 0;
 		}
 		clearNodes();
+		if (idleTimerRef.current !== null) {
+			clearTimeout(idleTimerRef.current);
+			idleTimerRef.current = null;
+		}
 		setVisible(false);
 		badApplePlaying.value = false;
 	};
@@ -155,6 +168,10 @@ export function BadApplePlayer() {
 			}
 		}
 		lastFrameRef.current = frame;
+		controlsRef.current?.style.setProperty(
+			"--bad-apple-progress",
+			String(exactFrame / (schedule.meta.frameCount - 1)),
+		);
 
 		const viewportWidth = window.innerWidth;
 		const viewportHeight = window.innerHeight;
@@ -197,6 +214,7 @@ export function BadApplePlayer() {
 			audio.currentTime = 0;
 			await audio.play();
 			badApplePlaying.value = true;
+			wakeControls();
 			animationRef.current = requestAnimationFrame(render);
 		} catch (error) {
 			stop();
@@ -217,11 +235,16 @@ export function BadApplePlayer() {
 		const escape = (event: KeyboardEvent) => {
 			if (event.key === "Escape" && badApplePlaying.value) stop();
 		};
+		const activity = () => {
+			if (badApplePlaying.value) wakeControls();
+		};
 		window.addEventListener("bad-apple:toggle", toggle);
 		window.addEventListener("keydown", escape);
+		window.addEventListener("pointermove", activity, { passive: true });
 		return () => {
 			window.removeEventListener("bad-apple:toggle", toggle);
 			window.removeEventListener("keydown", escape);
+			window.removeEventListener("pointermove", activity);
 			stop();
 		};
 	}, []);
@@ -268,6 +291,24 @@ export function BadApplePlayer() {
 					</div>
 				))}
 			</div>
+			{visible && (
+				<div
+					ref={controlsRef}
+					class={[styles.controls, controlsIdle && styles.controlsIdle]
+						.filter(Boolean)
+						.join(" ")}
+					role="group"
+					aria-label="Bad Apple playback"
+					onFocusCapture={wakeControls}
+				>
+					<span class={styles.controlsTitle}>Bad Apple</span>
+					<span class={styles.controlsProgress} aria-hidden="true" />
+					<kbd class={styles.controlsHint}>esc</kbd>
+					<button type="button" class={styles.controlsStop} onClick={stop}>
+						Stop
+					</button>
+				</div>
+			)}
 			{badAppleError.value && (
 				<div class={styles.error} role="status">
 					{badAppleError.value}

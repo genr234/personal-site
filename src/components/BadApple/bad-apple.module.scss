@@ -59,3 +59,99 @@
     will-change: auto;
   }
 }
+
+/* "Now playing" bar in the same retro chrome as the dock; fades out of the way while idle */
+.controls {
+  position: fixed;
+  left: 50%;
+  bottom: 96px; /* clear of the dock */
+  z-index: 4000;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 5px 5px 5px 10px;
+  border: 1px solid #000;
+  border-radius: 3px;
+  background: var(--chrome-paper);
+  transition: opacity 400ms ease, transform 400ms ease, background-color 600ms ease;
+  color: #000;
+  box-shadow: 0 50px 80px -50px rgba(0, 0, 0, 0.3);
+  transform: translateX(-50%);
+}
+
+.controlsIdle {
+  opacity: 0.15;
+  transform: translateX(-50%) translateY(8px);
+
+  &:hover,
+  &:focus-within {
+    opacity: 1;
+    transform: translateX(-50%);
+  }
+}
+
+.controlsTitle {
+  font: 16px/14px "Pixel Operator", ui-monospace, monospace;
+  letter-spacing: -1px;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.controlsProgress {
+  position: relative;
+  width: 120px;
+  height: 8px;
+  border: 1px solid #000;
+  border-radius: 1px;
+  background: var(--chrome-paper-lighter);
+  overflow: hidden;
+
+  &::after {
+    content: "";
+    position: absolute;
+    inset: 1px;
+    background: repeating-linear-gradient(90deg, #000 0 3px, transparent 3px 4px);
+    /* reveal rather than scale, so the segments keep their pixel width */
+    clip-path: inset(0 calc(100% - var(--bad-apple-progress, 0) * 100%) 0 0);
+  }
+}
+
+.controlsHint {
+  padding: 1px 3px;
+  border: 1px solid #000;
+  border-radius: 2px;
+  font: 8px/10px "Pixel Operator 8", ui-monospace, monospace;
+}
+
+.controlsStop {
+  height: 22px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 2px;
+  background: var(--chrome-button);
+  color: #000;
+  font: 16px/1 "Pixel Operator", ui-monospace, monospace;
+  cursor: pointer;
+  box-shadow:
+    inset -1px -1px 0 0 var(--chrome-button-shadow),
+    inset 1px 1px 0 0 #fff,
+    0 0 0 1px #000;
+
+  &:active {
+    box-shadow:
+      inset 1px 1px 0 0 var(--chrome-button-shadow),
+      inset -1px -1px 0 0 #fff,
+      0 0 0 1px #000;
+  }
+
+  &:focus-visible {
+    outline: 1px dotted #000;
+    outline-offset: 3px;
+  }
+}
+
+@media (hover: none) {
+  .controlsIdle {
+    opacity: 0.6;
+  }
+}
