@@ -3,6 +3,8 @@ import Layout from "../layouts/Layout.astro";
 import { WindowManager } from "../components/WindowSystem/WindowManager.tsx";
 import { TutorialDialogue } from "../components/Tutorial/TutorialDialogue.tsx";
 import { BadApplePlayer } from "../components/BadApple/BadApplePlayer.tsx";
+import { EightBall } from "../components/Toys/EightBall.tsx";
+import { FidgetSpinner } from "../components/Toys/FidgetSpinner.tsx";
 ---
 
 <Layout>
@@ -37,6 +39,8 @@ import { BadApplePlayer } from "../components/BadApple/BadApplePlayer.tsx";
     <canvas id="shader"></canvas>
     <WindowManager client:load />
     <BadApplePlayer client:idle />
+    <EightBall client:idle />
+    <FidgetSpinner client:idle />
         <TutorialDialogue client:idle steps={[
             {
                 id: "welcome",

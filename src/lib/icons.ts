@@ -1,8 +1,11 @@
 import {
+	CircleDot,
 	Disc3,
+	Fan,
 	File,
 	FileText,
 	Film,
+	Dices,
 	Folder,
 	Mail,
 	User,
@@ -10,10 +13,13 @@ import {
 } from "lucide-preact";
 
 export const iconMap = {
+	EightBall: CircleDot,
+	Spinner: Fan,
 	Disc3,
 	File,
 	FileText,
 	Film,
+	Dices,
 	Folder,
 	Mail,
 	User,
